@@ -1,0 +1,7 @@
+# Local editor, optional mesh regeneration and OS artifacts
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.vscode/
+node_modules/
