@@ -1,5 +1,11 @@
 {
   "framework": null,
   "outputDirectory": "dist",
-  "buildCommand": ""
+  "buildCommand": "",
+  "redirects": [
+    { "source": "/index.php", "destination": "/", "permanent": true },
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/empresa.php", "destination": "/empresa.html", "permanent": true },
+    { "source": "/servicos.php", "destination": "/servicos.html", "permanent": true }
+  ]
 }

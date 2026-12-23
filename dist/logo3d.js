@@ -1,4 +1,4 @@
-/* Native WebGL. The source is the unmodified institutional PNG.
+/* Native WebGL. The source is a pixel-identical lossless WebP of the institutional PNG.
  * The symbol is sampled into a mask, with its contour extruded along Z.
  * No external runtime, CDN, remote assets or credential handling. */
 (() => {
@@ -114,16 +114,30 @@
         const surface=document.createElement("canvas"), w=1065,h=938;
         surface.width=w;surface.height=h;const ctx=surface.getContext("2d",{willReadFrequently:true});ctx.drawImage(image,0,0,w,h,0,0,w,h);
         const width=2.45,height=width*h/w, depth=.22, front=depth/2,back=-front, scale=width/w;
-        const vertData=[], indices=[];
-        const push=(p,n,uv,color,face)=>vertData.push(...p,...n,...uv,...color,face);
+        const contours=window.ORCONTEC_CONTOURS;
+        if(!Array.isArray(contours)||!contours.length)throw Error("Contorno suavizado indisponível");
+        const validContours=contours.filter(loop=>Number.isInteger(loop.length/7)&&loop.length/7>=3);
+        const pointCount=validContours.reduce((sum,loop)=>sum+loop.length/7,0);
+        // Two face quads plus six bevel bands and five side quads per point.
+        // Allocate directly in the GPU's final storage format; no conversion/copy of large dynamic arrays.
+        const vertexCount=8+pointCount*6, indexCount=12+pointCount*5*6;
+        if(vertexCount>65535)throw Error("Limite de índices WebGL excedido");
+        const vertData=new Float32Array(vertexCount*12), indices=new Uint16Array(indexCount);
+        let vp=0,ip=0;
+        const push=(p,n,uv,color,face)=>{
+          for(const value of p)vertData[vp++]=value;
+          for(const value of n)vertData[vp++]=value;
+          for(const value of uv)vertData[vp++]=value;
+          for(const value of color)vertData[vp++]=value;
+          vertData[vp++]=face;
+        };
+        const pushIndex=(a,b,c,d,e,f)=>{indices[ip++]=a;indices[ip++]=b;indices[ip++]=c;indices[ip++]=d;indices[ip++]=e;indices[ip++]=f;};
         const quad=(a,b,c,d,n,uv,color,face)=>{
-          const points=[a,b,c,d],base=vertData.length/12;for(let j=0;j<4;j++)push(points[j],n,uv[j],color,face);for(const j of [0,1,2,0,2,3])indices.push(base+j);
+          const points=[a,b,c,d],base=vp/12;for(let j=0;j<4;j++)push(points[j],n,uv[j],color,face);pushIndex(base,base+1,base+2,base,base+2,base+3);
         };
         const uv=[[0,1],[1,1],[1,0],[0,0]],unit=[1,1,1];
         quad([-width/2,-height/2,front],[width/2,-height/2,front],[width/2,height/2,front],[-width/2,height/2,front],[0,0,1],uv,unit,1);
         quad([-width/2,-height/2,back],[width/2,-height/2,back],[width/2,height/2,back],[-width/2,height/2,back],[0,0,-1],uv,unit,1);
-        const contours=window.ORCONTEC_CONTOURS;
-        if(!Array.isArray(contours)||!contours.length)throw Error("Contorno suavizado indisponível");
         // Beveled side walls. The front edge follows the alpha contour;
         // the subtly rounded edges blend into the original textured faces.
         // Averaged normals vary per vertex rather than per square pixel.
@@ -143,41 +157,43 @@
           const color=[loop[k+4]*band.shade,loop[k+5]*band.shade,loop[k+6]*band.shade];
           return [pos,normal,[0,0],color,0];
         };
-        for(const loop of contours){
-          const count=loop.length/7, base=vertData.length/12, bands=profile.length;
-          if(!Number.isInteger(count)||count<3)continue;
+        for(const loop of validContours){
+          const count=loop.length/7, base=vp/12, bands=profile.length;
           for(let i=0;i<count;i++)for(const band of profile)push(...point(loop,i,band));
           for(let i=0;i<count;i++){
             const next=(i+1)%count;
             for(let j=0;j<bands-1;j++){
               const a=base+i*bands+j,b=base+next*bands+j,c=b+1,d=a+1;
-              indices.push(a,b,c,a,c,d);
+              pushIndex(a,b,c,a,c,d);
             }
           }
         }
-        if(vertData.length/12>65535)throw Error("Limite de índices WebGL excedido");
-        const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertData),gl.STATIC_DRAW);
+        if(vp!==vertData.length||ip!==indices.length)throw Error("Malha 3D incompleta");
+        const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertData,gl.STATIC_DRAW);
         let offset=0;for(const [name,size] of [["aPosition",3],["aNormal",3],["aUV",2],["aColor",3],["aFace",1]]){
           const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,48,offset*4);offset+=size;
         }
-        const indexBuffer=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+        const indexBuffer=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
         const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
         gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
         const rot=gl.getUniformLocation(program,"uRotation"),aspect=gl.getUniformLocation(program,"uAspect"),time=gl.getUniformLocation(program,"uTime");
+        let stageBounds=stage.getBoundingClientRect();
+        const refreshSize=()=>{stageBounds=stage.getBoundingClientRect();schedule();};
         render=ts=>{
-          const b=stage.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2.5,Math.sqrt(1700000/Math.max(1,b.width*b.height))),cw=Math.round(b.width*dpr),ch=Math.round(b.height*dpr);
+          const b=stageBounds,dpr=Math.min(devicePixelRatio||1,2.5,Math.sqrt(1700000/Math.max(1,b.width*b.height))),cw=Math.round(b.width*dpr),ch=Math.round(b.height*dpr);
           if(!cw||!ch)return;if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
           gl.viewport(0,0,cw,ch);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
           const float=reduced?0:ts*.001;
           gl.uniform2f(rot,rx,ry+(dragging||reduced?0:Math.sin(float*.75)*.035));gl.uniform1f(aspect,cw/ch);gl.uniform1f(time,float);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
         };
         render(0);animated=true;stage.classList.add("rendered");schedule();
-        if("ResizeObserver" in window)new ResizeObserver(()=>render(performance.now())).observe(stage);
+        if("ResizeObserver" in window)new ResizeObserver(refreshSize).observe(stage);
+        window.addEventListener("resize",refreshSize,{passive:true});
       }catch(e){console.warn("Visualização 3D indisponível.",e);}
     };
     image.onerror=()=>{stage.classList.remove("rendered")};
-    image.src="assets/logo-original.png";
+    image.src="assets/logo-original.webp";
     canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();stage.classList.remove("rendered");animated=false;render=()=>{};});
   }catch(e){console.warn("Visualização 3D indisponível.",e);}
 })();
