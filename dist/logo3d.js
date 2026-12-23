@@ -43,6 +43,12 @@
     if(Math.abs(progress-scrollProgress)<.0005)return;
     scrollProgress=progress;updateFallback();schedule();
   }
+//   function updateScroll(event){
+//     const progress = clamp(
+//     (event?.detail?.progress ??
+//     parseFloat(stage.style.getPropertyValue("--stage-progress"))) || 0,
+//     0, 1
+// );
   stage.addEventListener("orcontec:stage-progress",updateScroll);
   const preferenceChanged = () => {reduced=motionPreference.matches;updateScroll();schedule()};
   if(motionPreference.addEventListener)motionPreference.addEventListener("change",preferenceChanged);

@@ -92,12 +92,12 @@ if("IntersectionObserver" in window&&!window.matchMedia("(prefers-reduced-motion
 
   function update() {
     pending=0;
-    if(preference.matches){
-      setOrbit(0);
-      if(book)for(const v of ["--book-rise","--book-turn","--book-tilt","--book-roll"])book.style.removeProperty(v);
-      lastBook=-1;
-      return;
-    }
+    // if(preference.matches){
+    //   setOrbit(0);
+    //   if(book)for(const v of ["--book-rise","--book-turn","--book-tilt","--book-roll"])book.style.removeProperty(v);
+    //   lastBook=-1;
+    //   return;
+    // }
     const base=viewport();
     if(stage&&hero){
       const v=externalSlice(stage,hero,base),rect=stage.getBoundingClientRect(),h=Math.max(1,v.bottom-v.top);
