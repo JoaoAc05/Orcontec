@@ -1,0 +1,249 @@
+/* Vitrine institucional: estilos isolados das demais seções. */
+.premios {
+    background: var(--cream, #f5f7f3);
+    border-top: 1px solid var(--line, #dce6df);
+}
+
+.premios-header {
+    display: grid;
+    grid-template-columns: 1.12fr .88fr;
+    align-items: end;
+    gap: 36px;
+    margin-bottom: 38px;
+}
+
+.premios-header h2 {
+    max-width: 690px;
+}
+
+.premios-header p {
+    max-width: 490px;
+    margin: 0 0 5px;
+}
+
+.premios-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.premio-card {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #dce6df;
+    border-radius: 20px;
+    background: white;
+    box-shadow: 0 10px 35px rgba(15, 55, 40, .055);
+}
+
+.premio-stage {
+    height: 284px;
+    overflow: hidden;
+    position: relative;
+    isolation: isolate;
+    background:
+        radial-gradient(ellipse at 50% 33%, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 66%),
+        linear-gradient(155deg, #ebf1ec 0%, #f9faf7 58%, #e3ebe5 100%);
+}
+
+.premio-stage::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    width: 66%;
+    height: 16px;
+    left: 17%;
+    bottom: 14px;
+    background: radial-gradient(ellipse, rgba(9, 44, 35, .20), transparent 72%);
+    filter: blur(3px);
+    z-index: -1;
+}
+
+.premio-stage img,
+.premio-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.premio-stage img {
+    padding: 10px 10px 8px;
+}
+
+.premio-stage canvas {
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+}
+
+.premio-stage canvas.is-dragging {
+    cursor: grabbing;
+}
+
+.premio-stage canvas:focus-visible {
+    outline: 3px solid var(--emerald, #087e53);
+    outline-offset: -4px;
+}
+
+.premio-stage.is-interactive img {
+    visibility: hidden;
+}
+
+.premio-stage canvas[hidden],
+.premio-action[hidden] {
+    display: none;
+}
+
+.premio-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 20px 18px 17px;
+}
+
+.premio-meta {
+    color: var(--emerald, #087e53);
+    font-family: var(--display, sans-serif);
+    font-weight: 700;
+    font-size: .79rem;
+    letter-spacing: .055em;
+    margin: 0 0 6px;
+}
+
+.premio-info h3 {
+    font-size: 1.12rem;
+    line-height: 1.25;
+    margin: 0 0 8px;
+    color: var(--forest, #092c23);
+}
+
+.premio-nome {
+    font-size: .89rem;
+    margin: 0 0 16px;
+    color: var(--muted, #536a60);
+}
+
+.premio-action {
+    width: 100%;
+    margin-top: auto;
+    border: 1px solid #cddbd2;
+    border-radius: 10px;
+    padding: 9px 9px;
+    font-size: .87rem;
+    font-weight: 700;
+    color: var(--forest, #092c23);
+    background: #f3f7f3;
+    cursor: pointer;
+    text-align: center;
+}
+
+.premio-action:hover:not(:disabled) {
+    background: #e4eee7;
+    border-color: var(--emerald, #087e53);
+}
+
+.premio-action:focus-visible {
+    outline: 2px solid var(--emerald, #087e53);
+    outline-offset: 3px;
+}
+
+.premio-action:disabled {
+    cursor: wait;
+}
+
+.premio-instrucao {
+    font-size: .72rem;
+    min-height: 2.5em;
+    line-height: 1.25;
+    margin: 8px 0 0;
+    color: var(--muted, #536a60);
+    text-align: center;
+}
+
+.premios-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-top: 24px;
+}
+
+.premios-footer p {
+    font-size: .8rem;
+    color: var(--muted, #536a60);
+    margin: 0;
+}
+
+.premios-detalhe .premio-stage {
+    height: 325px;
+}
+
+@media (max-width: 1040px) {
+    .premios-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .premio-stage, .premios-detalhe .premio-stage {
+        height: 340px;
+    }
+}
+
+@media (max-width: 650px) {
+    .premios-header {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .premios-grid {
+        gap: 11px;
+    }
+
+    .premio-card {
+        border-radius: 13px;
+    }
+
+    .premio-stage, .premios-detalhe .premio-stage {
+        height: clamp(176px, 54vw, 270px);
+    }
+
+    .premio-info {
+        padding: 13px 10px 10px;
+    }
+
+    .premio-meta {
+        font-size: .70rem;
+    }
+
+    .premio-info h3 {
+        font-size: .96rem;
+    }
+
+    .premio-nome {
+        font-size: .76rem;
+        line-height: 1.4;
+    }
+
+    .premio-action {
+        padding: 9px 4px;
+        font-size: .76rem;
+    }
+
+    .premios-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 340px) {
+    .premios-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .premio-stage, .premios-detalhe .premio-stage {
+        height: 275px;
+    }
+}
