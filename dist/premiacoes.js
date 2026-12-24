@@ -37,6 +37,7 @@
         uniform vec4 uBase;
         uniform vec2 uMaterial;
         uniform bool uTextured;
+        uniform bool uInscription;
         uniform sampler2D uTexture;
         out vec4 outColor;
         void main() {
@@ -61,6 +62,10 @@
             float softReflection = pow(max(dot(reflection,normalize(vec3(-.5,.4,1.))),0.),4.);
             linear += (mix(vec3(.025),color,.85*metal)*spec*.45 + vec3(.025)*fresnel);
             linear += vec3(.027)*softReflection*(1.-roughness)*(.20+.8*studio);
+            // Printed/engraved inscriptions retain contrast instead of absorbing metallic highlights.
+            if (uInscription) {
+                linear = color * (.85 + .15 * diff);
+            }
             if (uBase.a < 1.) {
                 linear = mix(linear,vec3(.70,.86,.82),.25);
             }
@@ -127,7 +132,7 @@
         const attributes = {};
         const uniforms = {};
         ["aPosition", "aNormal", "aUV"].forEach(name => attributes[name] = gl.getAttribLocation(program, name));
-        ["uRotation", "uScale", "uCenter", "uHeight", "uBase", "uMaterial", "uTextured", "uTexture"].forEach(name => uniforms[name] = gl.getUniformLocation(program, name));
+        ["uRotation", "uScale", "uCenter", "uHeight", "uBase", "uMaterial", "uTextured", "uTexture", "uInscription"].forEach(name => uniforms[name] = gl.getUniformLocation(program, name));
 
         const textures = [];
         for (const texture of json.textures || []) {
@@ -185,7 +190,8 @@
                 metallic: pbr.metallicFactor ?? 1,
                 roughness: pbr.roughnessFactor ?? 1,
                 texture: pbr.baseColorTexture ? textures[pbr.baseColorTexture.index] : null,
-                blend: material.alphaMode === "BLEND"
+                blend: material.alphaMode === "BLEND",
+                inscription: /^(Gravação|Letras gravadas|Inscrição|Impressão)/i.test(material.name || "")
             });
         }
         gl.bindVertexArray(null);
@@ -212,6 +218,7 @@
                     gl.uniform4fv(uniforms.uBase, shape.base);
                     gl.uniform2f(uniforms.uMaterial, shape.metallic, shape.roughness);
                     gl.uniform1i(uniforms.uTextured, Boolean(shape.texture));
+                    gl.uniform1i(uniforms.uInscription, shape.inscription);
                     gl.activeTexture(gl.TEXTURE0);
                     gl.bindTexture(gl.TEXTURE_2D, shape.texture);
                     gl.drawElements(gl.TRIANGLES, shape.count, shape.type, 0);
@@ -229,12 +236,15 @@
         };
     }
 
-    function initCard(card) {
+    /* A single canvas/context is retained per card. Switching back to the
+       preview pauses rendering and reopening does not download the model again. */
+    function initCard(card, index) {
         const button = card.querySelector(".premio-action");
         const stage = card.querySelector(".premio-stage");
         const canvas = card.querySelector("canvas");
         const note = card.querySelector(".premio-instrucao");
-        const home = { yaw: -.14, pitch: -.075 };
+        const title = card.querySelector(".premio-meta").textContent + ", " + card.querySelector("h3").textContent;
+        const home = { yaw: -.10, pitch: -.035 };
         let yaw = home.yaw;
         let pitch = home.pitch;
         let scene;
@@ -244,39 +254,177 @@
         let resizeObserver;
         let active = false;
         let failed = false;
-        const resize = () => {
-            if (!active) return;
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.65);
-            const width = Math.round(stage.clientWidth * dpr);
-            const height = Math.round(stage.clientHeight * dpr);
+        let dialog;
+        let dialogStage;
+
+        // Optional enlarged view: inspect the lettering using the same actual 3D scene.
+        const expand = document.createElement("button");
+        expand.type = "button";
+        expand.className = "premio-ampliar";
+        expand.textContent = "Ampliar visualização";
+        expand.setAttribute("aria-label", "Ampliar visualização 3D: " + title);
+        expand.hidden = true;
+        button.after(expand);
+
+        function currentStage() {
+            return dialog?.open ? dialogStage : stage;
+        }
+
+        function resize() {
+            if (!active || !scene) return;
+            // Higher pixel density keeps narrow raised lettering crisp.
+            const dpr = Math.min(window.devicePixelRatio || 1, dialog?.open ? 2.5 : 2);
+            const host = currentStage();
+            const width = Math.round(host.clientWidth * dpr);
+            const height = Math.round(host.clientHeight * dpr);
             if (!width || !height) return;
             if (canvas.width !== width || canvas.height !== height) {
                 canvas.width = width;
                 canvas.height = height;
             }
             scene.draw(canvas, yaw, pitch);
-        };
-        const schedule = () => {
-            if (!frame && active) frame = requestAnimationFrame(() => { frame = 0; resize(); });
-        };
-        const fallback = () => {
-            failed = true;
+        }
+
+        function schedule() {
+            if (!frame && active) {
+                frame = requestAnimationFrame(() => {
+                    frame = 0;
+                    resize();
+                });
+            }
+        }
+
+        function observe() {
+            resizeObserver?.disconnect();
+            if ("ResizeObserver" in window && active) {
+                resizeObserver ||= new ResizeObserver(schedule);
+                resizeObserver.observe(currentStage());
+            }
+        }
+
+        function release() {
+            if (pointer && canvas.hasPointerCapture(pointer.id)) {
+                canvas.releasePointerCapture(pointer.id);
+            }
+            pointer = null;
+            canvas.classList.remove("is-dragging");
+        }
+
+        function stopRendering() {
+            if (frame) cancelAnimationFrame(frame);
+            frame = 0;
+            resizeObserver?.disconnect();
+            release();
+        }
+
+        function showImage() {
             active = false;
+            stopRendering();
+            if (dialog?.open) dialog.close();
+            // Reattach now, including in browsers that dispatch 'close' asynchronously.
+            if (canvas.parentElement !== stage) stage.append(canvas);
             stage.classList.remove("is-interactive");
             canvas.hidden = true;
             canvas.tabIndex = -1;
+            expand.hidden = true;
+            button.disabled = false;
+            button.textContent = "Visualizar em 3D";
+            button.setAttribute("aria-label", "Visualizar em 3D: " + title);
+            button.setAttribute("aria-pressed", "false");
+            note.textContent = "";
+        }
+
+        function showModel() {
+            yaw = home.yaw;
+            pitch = home.pitch;
+            active = true;
+            canvas.hidden = false;
+            canvas.tabIndex = 0;
+            stage.classList.add("is-interactive");
+            button.disabled = false;
+            button.textContent = "Voltar à imagem";
+            button.setAttribute("aria-label", "Voltar à imagem: " + title);
+            button.setAttribute("aria-pressed", "true");
+            expand.hidden = typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal;
+            note.textContent = "Arraste para girar ou use as setas.";
+            observe();
+            resize();
+            canvas.focus({ preventScroll: true });
+        }
+
+        function fallback() {
+            failed = true;
+            showImage();
             button.hidden = true;
-            note.textContent = "Visualização 3D interativa indisponível neste navegador.";
-            resizeObserver?.disconnect();
-        };
-        button.hidden = false;
-        button.addEventListener("click", async () => {
-            if (failed) return;
-            if (active) {
-                yaw = home.yaw;
-                pitch = home.pitch;
-                schedule();
+            note.textContent = "Visualização 3D indisponível neste navegador.";
+        }
+
+        function openExpanded() {
+            if (!active || failed) return;
+            if (!dialog) {
+                dialog = document.createElement("dialog");
+                dialog.className = "premio-dialog";
+                const header = document.createElement("div");
+                header.className = "premio-dialog-header";
+                const heading = document.createElement("h3");
+                heading.id = "premio-dialog-titulo-" + index;
+                heading.textContent = title;
+                dialog.setAttribute("aria-labelledby", heading.id);
+                const close = document.createElement("button");
+                close.type = "button";
+                close.className = "premio-dialog-close";
+                close.textContent = "Fechar";
+                close.addEventListener("click", () => dialog.close());
+                header.append(heading, close);
+                dialogStage = document.createElement("div");
+                dialogStage.className = "premio-dialog-stage";
+                const hint = document.createElement("p");
+                hint.className = "premio-dialog-hint";
+                hint.textContent = "Arraste para girar o troféu. Use Home para restaurar a posição inicial.";
+                dialog.append(header, dialogStage, hint);
+                document.body.append(dialog);
+
+                dialog.addEventListener("close", () => {
+                    release();
+                    if (canvas.parentElement !== stage) stage.append(canvas);
+                    if (active && !failed) {
+                        observe();
+                        resize();
+                        expand.focus({ preventScroll: true });
+                    }
+                });
+            }
+            try {
+                release();
+                dialogStage.append(canvas);
+                dialog.showModal();
+                observe();
+                resize();
                 canvas.focus({ preventScroll: true });
+            } catch (error) {
+                stage.append(canvas);
+                observe();
+                resize();
+            }
+        }
+
+        expand.addEventListener("click", openExpanded);
+        button.hidden = false;
+        button.setAttribute("aria-pressed", "false");
+        window.addEventListener("resize", schedule, { passive: true });
+        canvas.addEventListener("webglcontextlost", event => {
+            event.preventDefault();
+            fallback();
+        });
+        button.addEventListener("click", async () => {
+            if (failed || button.disabled) return;
+            if (active) {
+                showImage();
+                button.focus({ preventScroll: true });
+                return;
+            }
+            if (scene) {
+                showModel();
                 return;
             }
             try {
@@ -285,36 +433,23 @@
                 gl = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power", premultipliedAlpha: true });
                 if (!gl) throw new Error("WebGL 2 indisponível");
                 scene = await buildScene(gl, await readGLB(card.dataset.model));
-                canvas.hidden = false;
-                canvas.tabIndex = 0;
-                active = true;
-                stage.classList.add("is-interactive");
-                button.textContent = "Restaurar vista";
-                button.setAttribute("aria-label", "Restaurar vista do troféu " + card.querySelector(".premio-meta").textContent + ", " + card.querySelector("h3").textContent);
-                button.disabled = false;
-                note.textContent = "Arraste para girar ou use as setas do teclado.";
-                if ("ResizeObserver" in window) {
-                    resizeObserver = new ResizeObserver(schedule);
-                    resizeObserver.observe(stage);
-                }
-                window.addEventListener("resize", schedule, { passive: true });
-                canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); fallback(); });
-                resize();
-                canvas.focus({ preventScroll: true });
+                if (!failed) showModel();
             } catch (error) {
                 console.warn("Vitrine Orcontec:", error.message);
                 gl?.getExtension("WEBGL_lose_context")?.loseContext();
                 fallback();
             }
         });
+
         canvas.addEventListener("pointerdown", event => {
             if (!active || (event.pointerType === "mouse" && event.button !== 0)) return;
             pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
             canvas.setPointerCapture(event.pointerId);
             canvas.classList.add("is-dragging");
         });
+
         canvas.addEventListener("pointermove", event => {
-            if (!pointer || event.pointerId !== pointer.id) return;
+            if (!active || !pointer || event.pointerId !== pointer.id) return;
             yaw += (event.clientX - pointer.x) * .012;
             if (event.pointerType !== "touch") {
                 pitch = Math.max(-.55, Math.min(.55, pitch + (event.clientY - pointer.y) * .009));
@@ -323,7 +458,6 @@
             pointer.y = event.clientY;
             schedule();
         });
-        const release = () => { pointer = null; canvas.classList.remove("is-dragging"); };
         ["pointerup", "pointercancel", "lostpointercapture"].forEach(event => canvas.addEventListener(event, release));
         canvas.addEventListener("keydown", event => {
             if (!active) return;

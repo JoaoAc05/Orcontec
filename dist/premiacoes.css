@@ -247,3 +247,126 @@
         height: 275px;
     }
 }
+
+/* Leitura dos troféus: a ampliação usa a própria cena 3D, sem baixar outro modelo. */
+.premio-ampliar {
+    width: 100%;
+    margin-top: 7px;
+    padding: 8px 6px;
+    border: 1px solid #cddbd2;
+    border-radius: 9px;
+    background: white;
+    color: var(--forest, #092c23);
+    font-size: .81rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.premio-ampliar[hidden] {
+    display: none;
+}
+
+.premio-ampliar:hover {
+    background: #e4eee7;
+    border-color: var(--emerald, #087e53);
+}
+
+.premio-ampliar:focus-visible,
+.premio-dialog-close:focus-visible {
+    outline: 2px solid var(--emerald, #087e53);
+    outline-offset: 3px;
+}
+
+.premio-dialog {
+    width: min(650px, calc(100% - 24px));
+    max-width: none;
+    max-height: calc(100dvh - 24px);
+    padding: 16px;
+    margin: auto;
+    border: 1px solid #dce6df;
+    border-radius: 18px;
+    color: var(--forest, #092c23);
+    background: white;
+    overflow: auto;
+    box-shadow: 0 20px 80px #071e1940;
+}
+
+.premio-dialog::backdrop {
+    background: rgba(7, 30, 25, .74);
+}
+
+.premio-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.premio-dialog-header h3 {
+    font-size: 1rem;
+    margin: 0;
+}
+
+.premio-dialog-close {
+    flex-shrink: 0;
+    border: 1px solid #cddbd2;
+    border-radius: 9px;
+    padding: 8px 13px;
+    color: var(--forest, #092c23);
+    background: #f3f7f3;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.premio-dialog-stage {
+    position: relative;
+    width: 100%;
+    height: min(68dvh, 690px);
+    border-radius: 12px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, white, #e4ebe5);
+}
+
+.premio-dialog-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+}
+
+.premio-dialog-stage canvas.is-dragging {
+    cursor: grabbing;
+}
+
+.premio-dialog-stage canvas:focus-visible {
+    outline: 2px solid var(--emerald, #087e53);
+    outline-offset: -3px;
+}
+
+.premio-dialog-hint {
+    font-size: .80rem;
+    line-height: 1.4;
+    text-align: center;
+    margin: 10px 0 0;
+    color: var(--muted, #536a60);
+}
+
+@media (max-width: 650px) {
+    .premio-ampliar {
+        font-size: .73rem;
+    }
+
+    .premio-dialog {
+        padding: 12px;
+    }
+
+    .premio-dialog-header h3 {
+        font-size: .9rem;
+    }
+
+    .premio-dialog-stage {
+        height: min(66dvh, 580px);
+    }
+}

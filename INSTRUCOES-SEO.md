@@ -171,9 +171,9 @@ ou WhatsApp) após aprovação. Exemplo de substituição por e-mail:
 ```
 
 Isso altera o meio de contato, não é um formulário equivalente. Não criei
-backend, serviço externo nem coleta adicional de dados. Links úteis do
-Sitecontabil, Google Maps, WhatsApp e redes sociais continuam externos
-por natureza. O link antigo de política de cookies está comentado no HTML:
+backend, serviço externo nem coleta adicional de dados. Google Maps, WhatsApp
+e redes sociais continuam externos por natureza. Os links do Sitecontábil foram
+retirados na revisão posterior de premiações. O link antigo de política de cookies está comentado no HTML:
 não é renderizado. Convém confirmar que o portal de atendimento legado
 não é utilizado por clientes, pois o site novo não implementa autenticação.
 
