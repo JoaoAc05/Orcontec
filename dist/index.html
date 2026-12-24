@@ -18,6 +18,7 @@
         <meta property="og:image:alt" content="Logomarca Orcontec">
         <meta property="og:image:width" content="1521">
         <meta property="og:image:height" content="432">
+        <meta property="og:image:type" content="image/png">
         <script type="application/ld+json">
         {
           "@context": "https://schema.org",
@@ -74,10 +75,10 @@
         </script>
         <!-- /SEO -->
         <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon.png">
-        <link rel="stylesheet" href="styles.css?v=6">
+        <link rel="stylesheet" href="styles.css?v=7">
         <script src="site.js?v=6" defer></script>
         <script src="assets/logo-contours.js?v=6" defer></script>
-        <script src="logo3d.js?v=seo1" defer></script>
+        <script src="logo3d.js?v=seo2" defer></script>
         <link rel="stylesheet" href="premiacoes.css?v=2">
         <script src="premiacoes.js?v=2" defer></script>
     </head>
@@ -87,7 +88,7 @@
         <header class="header">
             <div class="wrap nav">
                 <a class="brand" href="index.html" aria-label="Orcontec, página inicial">
-                    <img src="assets/logo-horizontal.webp" alt="Orcontec – Organização Contábil Cordeiro" width="1521" height="432" decoding="async">
+                    <img src="assets/logo-horizontal.webp" srcset="assets/responsive/logo-horizontal-256.webp 256w, assets/responsive/logo-horizontal-420.webp 420w, assets/logo-horizontal.webp 1521w" sizes="(max-width: 480px) 164px, (max-width: 1060px) 170px, 204px" alt="Orcontec – Organização Contábil Cordeiro" width="1521" height="432" decoding="async">
                 </a>
                 <button class="menu" aria-expanded="false" aria-controls="navlinks" aria-label="Abrir menu">☰ Menu</button>
                 <nav class="navlinks" id="navlinks" aria-label="Navegação principal">
@@ -230,8 +231,8 @@
             <section class="section white" id="empresa">
                 <div class="wrap about-layout">
                     <div class="photo-composition reveal">
-                        <img class="photo-main current-facade" src="assets/empresa-atual.webp" alt="Fachada reformada da Orcontec, com iluminação noturna" loading="lazy" width="899" height="1599" decoding="async">
-                        <img class="photo-back" src="assets/empresa-3.webp" alt="Fachada antiga da Orcontec" loading="lazy" width="1000" height="668" decoding="async">
+                        <img class="photo-main current-facade" src="assets/empresa-atual.webp" srcset="assets/responsive/empresa-atual-420.webp 420w, assets/empresa-atual.webp 898w" sizes="(max-width: 480px) 94vw, (max-width: 1060px) min(650px, 94vw), 575px" alt="Fachada reformada da Orcontec, com iluminação noturna" loading="lazy" width="898" height="950" decoding="async">
+                        <img class="photo-back" src="assets/empresa-3.webp" srcset="assets/responsive/empresa-3-360.webp 360w, assets/responsive/empresa-3-640.webp 640w, assets/empresa-3.webp 1000w" sizes="(max-width: 480px) 216px, 300px" alt="Fachada antiga da Orcontec" loading="lazy" width="1000" height="668" decoding="async">
                         <div class="photo-badge">
                             <strong>30+</strong>
                             <small>anos de história</small>
@@ -399,6 +400,32 @@
                     </div>
                     <div class="newsgrid reveal">
                         <article class="news-card reform-card">
+                            <div class="reform-visual labor-visual" aria-hidden="true">
+                                <div class="reform-orbit"></div>
+                                <span class="reform-token">5 × 2</span>
+                                <span class="reform-token">42 h</span>
+                            </div>
+                            <div class="news-article-content">
+                                <div class="eyebrow">Departamento pessoal · 24 dez. 2026</div>
+                                <h3>Escala 5 × 2: sua empresa já se adequou?</h3>
+                                <p>Com o fim da escala 6x1 como regra geral, empresas precisam revisar jornadas e atualizar os vínculos no eSocial até 15 de janeiro de 2027.</p>
+                                <a class="btn primary" href="escala-5x2.html">Ler matéria</a>
+                            </div>
+                        </article>
+                        <article class="news-card reform-card">
+                            <div class="reform-visual rural-visual" aria-hidden="true">
+                                <div class="reform-orbit"></div>
+                                <span class="reform-token">CPF</span>
+                                <span class="reform-token">CNPJ</span>
+                            </div>
+                            <div class="news-article-content">
+                                <div class="eyebrow">Contabilidade rural · 24 dez. 2026</div>
+                                <h3>CNPJ do produtor rural: o que muda em 2027?</h3>
+                                <p>Saiba quais produtores precisam obter o CNPJ, quem está dispensado temporariamente e como acompanhar as regras da Sefaz-MT.</p>
+                                <a class="btn primary" href="cnpj-produtor-rural.html">Ler matéria</a>
+                            </div>
+                        </article>
+                        <article class="news-card reform-card">
                             <div class="reform-visual" aria-hidden="true">
                                 <div class="reform-orbit"></div>
                                 <span class="reform-token">CBS</span>
@@ -499,7 +526,7 @@
                 <div class="foot-grid">
                     <div>
                         <a class="brand-plate" href="index.html">
-                            <img src="assets/logo-horizontal.webp" alt="Orcontec" width="1521" height="432" loading="lazy" decoding="async" style="height:auto">
+                            <img src="assets/logo-horizontal.webp" srcset="assets/responsive/logo-horizontal-256.webp 256w, assets/responsive/logo-horizontal-420.webp 420w, assets/logo-horizontal.webp 1521w" sizes="204px" alt="Orcontec" width="1521" height="432" loading="lazy" decoding="async" style="height:auto">
                         </a>
                         <p>Organização Contábil Cordeiro<br>Marcelândia – Mato Grosso</p>
                         <div class="social-links" aria-label="Redes sociais">

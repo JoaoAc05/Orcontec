@@ -1,5 +1,51 @@
 # Orcontec Digital Experience — SEO e desempenho
 
+## Atualização de 24/12/2026 — desempenho e notícias
+
+Base desta atualização: commit `8c91aa0` ([REFACTOR] Melhoria dos prêmios ajustes de links).
+
+- A logo 3D preserva os 6.774 pontos de contorno, 40.652 vértices, 67.744 triângulos,
+  textura original, antialiasing e limite de resolução do canvas. O WebGL desenha
+  sob demanda, com suavização dependente do tempo; a flutuação em repouso passa
+  para CSS, sem renderizar a malha a cada quadro. As 26/36 camadas de fallback
+  são criadas apenas se o WebGL falhar. Mouse, teclado, arraste e scroll permanecem.
+- As quatro fontes foram convertidas integralmente para WOFF2, sem subsetting;
+  as fontes TTF permanecem no repositório, mas não são baixadas pelo CSS.
+- A logo horizontal mantém o WebP original. As versões para tamanhos menores são
+  redimensionadas com Lanczos e codificadas sem perdas. As fotos usam versões
+  responsivas de alta qualidade (WebP 98 ou lossless); todas mantêm o original
+  como candidato de maior resolução. Não houve modificação de enquadramento,
+  CSS de disposição das fotos nem dos arquivos de premiações.
+- O PNG da logo para compartilhamento e dados estruturados foi restaurado a
+  partir do WebP original, sem diferença de pixels. As três matérias agora têm
+  imagens exclusivas de compartilhamento (1200 × 630), sem requisição extra
+  durante a visita normal, metadados Article, breadcrumb e data de publicação.
+- Novas páginas: `escala-5x2.html` e `cnpj-produtor-rural.html`. Ambas têm
+  título, descrição, URL canônica, fontes oficiais, CTAs existentes, links
+  cruzados com as demais notícias e entradas no sitemap. A data editorial da
+  publicação foi definida como 24/12/2026; revise o conteúdo se publicar depois.
+- A atualização não modifica os modelos, imagens, JS ou CSS dos troféus,
+  e não minifica CSS/JavaScript.
+
+Para aplicar, extraia o pacote incremental sobre a raiz do repositório.
+Depois:
+```powershell
+py -3 scripts/configure_seo.py --base-url https://joaoac05.github.io/Orcontec/
+py -3 scripts/verify_project.py
+py -3 -m http.server 8000 --directory dist
+```
+O verificador agora cobre 6 páginas, srcset, metadados, referências de
+compartilhamento, artigos e sitemap. Ao migrar para o domínio oficial,
+execute o mesmo gerador com a URL definitiva, como nas instruções históricas
+abaixo. Revise a notícia trabalhista após o prazo de 15/01/2027 e a notícia rural
+quando a Sefaz-MT disponibilizar a vinculação estadual.
+
+As notas e descrições das versões anteriores abaixo são históricas.
+A medição publicada de referência de 24/12/2026 foi 97 mobile / 70 desktop;
+não confunda essa referência com uma medição da versão ainda não publicada.
+
+---
+
 Base: repositório `JoaoAc05/Orcontec`, branch `main`, commit
 `3264cf196ea97432d5019c438900490fb55a3f26` ([REFACTOR] Organização do código).
 
@@ -119,7 +165,7 @@ py -3 scripts/configure_seo.py --base-url https://orcontecweb.com.br/
 py -3 scripts/verify_project.py
 ```
 
-O comando atualiza somente o bloco de SEO nos 4 HTMLs e os arquivos
+O comando atualiza somente o bloco de SEO nos HTMLs cadastrados no gerador e os arquivos
 sitemap.xml e robots.txt; ele não altera títulos nem layout. Se o host
 oficial escolhido for www, use o endereço www em todos os canônicos.
 Confirme que a URL oficial escolhida serve HTTP 200 e HTTPS válido, que

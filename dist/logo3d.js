@@ -12,11 +12,14 @@
   let gl = null;
   try { gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: "low-power" }); } catch (_) { /* CSS fallback */ }
   let rx = -.08, ry = -.22, targetX = -.08, targetY = -.22, dragging = false, last = null;
-  let visible = true, raf = 0, animated = false, render = () => {};
+  let visible = true, raf = 0, ready = false, render = () => {};
+  let lastFrame = 0;
   let scrollProgress = 0;
   // CSS 3D backup: successive logo silhouettes sit on separate Z planes.
   // Keeps a spatial, interactive version even when WebGL is unavailable.
-  if(stack){
+  function enableFallback(){
+    if(!stack || stack.classList.contains("interactive"))return;
+    stack.classList.add("interactive");
     const front=stack.querySelector(".fallback-front");
     const layers=stage.clientWidth < 400 ? 26 : 36;
     for(let i=layers;i>0;i--){
@@ -53,12 +56,33 @@
   const preferenceChanged = () => {reduced=motionPreference.matches;updateScroll();schedule()};
   if(motionPreference.addEventListener)motionPreference.addEventListener("change",preferenceChanged);
   else if(motionPreference.addListener)motionPreference.addListener(preferenceChanged);
-  function schedule(){ if(!raf && visible) raf=requestAnimationFrame(frame); }
-  function frame(ts){
-    raf=0; const [sx,sy]=scrollTilt();rx += (targetX+sx-rx)*.14; ry += (targetY+sy-ry)*.14;
-    render(ts);
-    if(Math.abs(targetX+sx-rx)+Math.abs(targetY+sy-ry)>.001 || (animated && !reduced && !dragging)) schedule();
+  // Only redraw when the view changes. Smooth interpolation is time-based,
+  // so slower GPUs do not have to render dozens of nearly identical frames.
+  function cancelFrame(){
+    if(raf)cancelAnimationFrame(raf);
+    raf=0;lastFrame=0;
   }
+  function schedule(){
+    if(!raf && ready && visible && !document.hidden)raf=requestAnimationFrame(frame);
+  }
+  function frame(ts){
+    raf=0;
+    if(!ready || !visible || document.hidden){lastFrame=0;return}
+    const [sx,sy]=scrollTilt(), x=targetX+sx, y=targetY+sy;
+    const dt=lastFrame?Math.max(1,ts-lastFrame):16.7;
+    lastFrame=ts;
+    const alpha=1-Math.exp(-dt/65);
+    rx+=(x-rx)*alpha;ry+=(y-ry)*alpha;
+    const settled=Math.abs(x-rx)+Math.abs(y-ry)<.002;
+    if(settled){rx=x;ry=y}
+    render();
+    if(!settled)schedule();else lastFrame=0;
+  }
+  function syncVisibility(){
+    stage.classList.toggle("stage-in-view",visible && !document.hidden);
+    if(visible && !document.hidden)schedule();else cancelFrame();
+  }
+  document.addEventListener("visibilitychange",syncVisibility);
   const change=(x,y)=>{targetX=clamp(x,-.42,.42);targetY=clamp(y,-.72,.72);updateFallback();schedule()};
   stage.addEventListener("pointermove",e=>{
     const b=stage.getBoundingClientRect();
@@ -73,9 +97,10 @@
     const steps={ArrowLeft:[0,-.13],ArrowRight:[0,.13],ArrowUp:[-.13,0],ArrowDown:[.13,0],Home:[-.08-targetX,-.22-targetY]};
     if(steps[e.key]){e.preventDefault();change(targetX+steps[e.key][0],targetY+steps[e.key][1])}
   });
-  if("IntersectionObserver" in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();else if(raf){cancelAnimationFrame(raf);raf=0}},{threshold:.02}).observe(stage);
+  if("IntersectionObserver" in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;syncVisibility();},{threshold:.02}).observe(stage);
+  else syncVisibility();
   updateScroll();updateFallback();
-  if(!gl){if(stack)stack.classList.add("interactive");return}
+  if(!gl){enableFallback();return}
   const vert=`
     attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUV; attribute vec3 aColor; attribute float aFace;
     uniform vec2 uRotation; uniform float uAspect; uniform float uTime;
@@ -180,20 +205,19 @@
         const rot=gl.getUniformLocation(program,"uRotation"),aspect=gl.getUniformLocation(program,"uAspect"),time=gl.getUniformLocation(program,"uTime");
         let stageBounds=stage.getBoundingClientRect();
         const refreshSize=()=>{stageBounds=stage.getBoundingClientRect();schedule();};
-        render=ts=>{
+        render=()=>{
           const b=stageBounds,dpr=Math.min(devicePixelRatio||1,2.5,Math.sqrt(1700000/Math.max(1,b.width*b.height))),cw=Math.round(b.width*dpr),ch=Math.round(b.height*dpr);
           if(!cw||!ch)return;if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
           gl.viewport(0,0,cw,ch);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-          const float=reduced?0:ts*.001;
-          gl.uniform2f(rot,rx,ry+(dragging||reduced?0:Math.sin(float*.75)*.035));gl.uniform1f(aspect,cw/ch);gl.uniform1f(time,float);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+          gl.uniform2f(rot,rx,ry);gl.uniform1f(aspect,cw/ch);gl.uniform1f(time,0);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
         };
-        render(0);animated=true;stage.classList.add("rendered");schedule();
+        render();ready=true;stage.classList.add("rendered");syncVisibility();
         if("ResizeObserver" in window)new ResizeObserver(refreshSize).observe(stage);
         window.addEventListener("resize",refreshSize,{passive:true});
-      }catch(e){console.warn("Visualização 3D indisponível.",e);}
+      }catch(e){ready=false;cancelFrame();stage.classList.remove("rendered");enableFallback();console.warn("Visualização 3D indisponível.",e);}
     };
-    image.onerror=()=>{stage.classList.remove("rendered")};
+    image.onerror=()=>{ready=false;cancelFrame();stage.classList.remove("rendered");enableFallback()};
     image.src="assets/logo-original.webp";
-    canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();stage.classList.remove("rendered");animated=false;render=()=>{};});
-  }catch(e){console.warn("Visualização 3D indisponível.",e);}
+    canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();stage.classList.remove("rendered");ready=false;cancelFrame();render=()=>{};enableFallback();});
+  }catch(e){ready=false;cancelFrame();stage.classList.remove("rendered");enableFallback();console.warn("Visualização 3D indisponível.",e);}
 })();
