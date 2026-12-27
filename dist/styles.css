@@ -1080,6 +1080,34 @@ p {
     font-size: .75rem
 }
 
+.foot-bottom .developer-credit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 8px 14px;
+    border: 1px solid #749282;
+    border-radius: 8px;
+    background: #ffffff08;
+    color: #dcece2;
+    font-weight: 700;
+    text-align: center;
+}
+
+.foot-bottom .developer-credit:hover {
+    border-color: var(--mint);
+    background: #ffffff13;
+    color: #fff;
+    text-decoration: none;
+}
+
+.foot-bottom .developer-credit:focus-visible {
+    outline: 2px solid var(--mint);
+    outline-offset: 3px;
+}
+
 .search {
     display: flex;
     gap: 8px;
@@ -1481,11 +1509,13 @@ p {
         grid-column: 1/-1
     }
     .foot-bottom {
-        display: block
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px
     }
-    .foot-bottom a {
-        display: block;
-        margin-top: 9px
+    .foot-bottom .developer-credit {
+        align-self: flex-end;
+        max-width: 100%
     }
     .gallery {
         grid-template-columns: 1fr
